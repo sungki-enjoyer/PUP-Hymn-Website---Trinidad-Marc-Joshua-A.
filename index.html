@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PUP Karaoke - Synced Scroll</title>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #111;
+    color: #fff;
+    text-align: center;
+    margin: 0;
+    padding: 0;
+  }
+
+   header {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 30px;
+  }
+
+    header img {
+      width: 35px;
+      height: 35px;
+      object-fit: contain;
+  }
+
+  h1 {
+    color: #ffcc00;
+    margin-top: 20px;
+  }
+
+  audio {
+    margin: 20px 0;
+  }
+
+  #lyrics-container {
+    width: 700px;
+    height: 400px;
+    margin: 0 auto;
+    overflow: hidden;           /* hides lines that scroll past */
+    position: relative;
+    background: rgba(0,0,0,0.6);
+    border-radius: 10px;
+  }
+
+  #lyrics {
+    position: absolute;
+    width: 100%;
+    transform: translateY(100%); /* start below the container */
+    will-change: transform;
+  }
+
+
+  .line {
+    font-size: 1.2em;
+    margin: 25px 0;
+    opacity: 0.6;
+    transition: 0.3s ease;
+  }
+
+  .active {
+    color: #00ffd0;
+    font-weight: bold;
+    opacity: 1;
+    text-shadow: 0 0 10px #00ffd0;
+  }
+
+  @keyframes scrollUp {
+    from { top: 100%; }
+    to { top: -100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <img src="PUPLogo.png" alt="PUP Logo">
+  <h1>PUP Hymn</h1>
+</header>
+  
+
+<div id="lyrics-container">
+  <div id="lyrics">
+    <div class="line" data-time="6">PUP Hymn</div>
+    <div class="line" data-time="12">Sintang Paaralan</div>
+    <div class="line" data-time="15">Tanglaw ka ng bayan</div>
+    <div class="line" data-time="18">Pandayan ng isip ng kabataan</div>
+    <div class="line" data-time="24">Kami ay dumating nang salat sa yaman</div>
+    <div class="line" data-time="30">Hanap na dunong ay iyong alay</div>
+    <div class="line" data-time="36">Ang layunin mong makatao</div>
+    <div class="line" data-time="41">Dinarangal ang Pilipino</div>
+    <div class="line" data-time="48">Ang iyong aral, diwa, adhikang taglay</div>
+    <div class="line" data-time="53">PUP, aming gabay</div>
+    <div class="line" data-time="56">Paaralang dakila</div>
+    <div class="line" data-time="61">PUP, pinagpala</div>
+    <div class="line" data-time="68">Gagamitin ang karunungan</div>
+    <div class="line" data-time="74">Mula sa iyo, para sa bayan</div>
+    <div class="line" data-time="81">Ang iyong aral, diwa, adhikang taglay</div>
+    <div class="line" data-time="86">PUP, aming gabay</div>
+    <div class="line" data-time="90">Paaralang dakila</div>
+    <div class="line" data-time="96">PUP, pinagpala</div>
+  </div>
+</div>
+
+<audio id="song" controls>
+  <source src="Imno ng PUP (The PUP Hymn).mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const audio = document.getElementById("song");
+const lyrics = document.getElementById("lyrics");
+const lines = document.querySelectorAll(".line");
+const container = document.getElementById("lyrics-container");
+
+// ⚙️ Wait until audio metadata loads (so duration is known)
+audio.addEventListener("loadedmetadata", () => {
+  const duration = audio.duration || 70; // fallback duration
+  const scrollDuration = `${duration * 1.0}s`; // adjust speed multiplier here
+
+  // Measure heights
+  const lyricsHeight = lyrics.scrollHeight;
+  const containerHeight = container.clientHeight;
+
+  // Create dynamic keyframes for full scroll distance
+  const style = document.createElement("style");
+  style.innerHTML = `
+  @keyframes scrollUpDynamic {
+    from { transform: translateY(${containerHeight}px); }
+    to { transform: translateY(-${lyricsHeight}px); }
+  }`;
+  document.head.appendChild(style);
+
+  // Apply the animation when song starts
+  audio.addEventListener("play", () => {
+    lyrics.style.animation = `scrollUpDynamic ${scrollDuration} linear forwards`;
+    lyrics.style.animationPlayState = "running";
+  });
+
+  // Pause/resume scroll with audio
+  audio.addEventListener("pause", () => {
+    lyrics.style.animationPlayState = "paused";
+  });
+  audio.addEventListener("play", () => {
+    lyrics.style.animationPlayState = "running";
+  });
+  audio.addEventListener("ended", () => {
+    lyrics.style.animation = "none";
+    lyrics.style.transform = `translateY(${containerHeight}px)`;
+  });
+});
+
+// 🎵 Highlight lyrics by timestamp
+audio.addEventListener("timeupdate", () => {
+  const currentTime = audio.currentTime;
+  for (let i = 0; i < lines.length; i++) {
+    const start = parseFloat(lines[i].dataset.time);
+    const next = lines[i + 1] ? parseFloat(lines[i + 1].dataset.time) : Infinity;
+    if (currentTime >= start && currentTime < next) {
+      lines.forEach(l => l.classList.remove("active"));
+      lines[i].classList.add("active");
+      break;
+    }
+  }
+});
+
+</script>
+
+</body>
+</html>
